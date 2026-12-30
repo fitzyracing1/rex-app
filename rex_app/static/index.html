@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rex App</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header>
+  <div class="brand"><span class="logo">Rex</span> App <span class="sub">local, offline app for Rex by fitzyracing1</span></div>
+  <nav>
+    <button data-tab="chat" class="active">Chat</button>
+    <button data-tab="train">Train on my files</button>
+    <button data-tab="info">Model info</button>
+    <button data-tab="setup">Setup</button>
+  </nav>
+  <div id="hdr-status" class="hdr-status"></div>
+</header>
+
+<main>
+<!-- CHAT -->
+<section id="tab-chat" class="tab active">
+  <div class="cols">
+    <aside class="panel">
+      <h2>Model</h2>
+      <label>Preset
+        <select id="c-preset">
+          <option value="small">small (12.9M)</option>
+          <option value="medium">medium (307M)</option>
+          <option value="8t">8t (8.053T, full model)</option>
+        </select>
+      </label>
+      <label>Checkpoint
+        <select id="c-ckpt"><option value="">No checkpoint (initial weights)</option></select>
+      </label>
+      <button id="c-refresh" class="small">Refresh checkpoints</button>
+      <h2>Sampling</h2>
+      <label>Max new tokens (bytes) <input id="c-max" type="number" min="1" max="255" value="120"></label>
+      <label>Temperature <input id="c-temp" type="number" min="0.01" max="5" step="0.05" value="0.8"></label>
+      <label>Seed (optional) <input id="c-seed" type="number" placeholder="Rex default"></label>
+      <label>Device
+        <select id="c-device">
+          <option value="auto">auto (CUDA if available)</option>
+          <option value="cpu">CPU (NumPy)</option>
+          <option value="cuda">CUDA (NVIDIA GPU)</option>
+        </select>
+      </label>
+      <p class="note">Rex samples each byte with temperature (its default is 0.8). Rex is byte-level, so tokens are bytes.</p>
+    </aside>
+    <div class="panel grow">
+      <div id="c-out" class="output"><div class="placeholder">Output appears here as Rex generates it, one byte at a time.</div></div>
+      <div id="c-meta" class="meta"></div>
+      <div class="prompt-row">
+        <textarea id="c-prompt" rows="3" placeholder="Prompt, e.g. The "></textarea>
+        <div class="btns">
+          <button id="c-go" class="primary">Generate</button>
+          <button id="c-stop" disabled>Stop</button>
+          <button id="c-clear">Clear</button>
+        </div>
+      </div>
+      <p class="note">Rex's weights start random. Until a model is trained on your files, its output is random bytes. Rex is a byte-level model, not a chat assistant: it continues the prompt in the style of the files it was trained on.</p>
+    </div>
+  </div>
+</section>
+
+<!-- TRAIN -->
+<section id="tab-train" class="tab">
+  <div class="cols">
+    <aside class="panel">
+      <h2>Training run</h2>
+      <label>Folder of files (or one file)
+        <div class="row"><input id="t-folder" placeholder="/path/to/my_data"><button id="t-browse" class="small">Browse</button></div>
+      </label>
+      <label>Preset
+        <select id="t-preset">
+          <option value="small">small (12.9M)</option>
+          <option value="medium">medium (307M)</option>
+          <option value="8t">8t (8.053T, full model)</option>
+        </select>
+      </label>
+      <label>Checkpoint name <input id="t-ckpt" value="my-rex" list="ckpt-names"><datalist id="ckpt-names"></datalist></label>
+      <label>Start mode
+        <select id="t-mode">
+          <option value="auto">Resume if the checkpoint exists, else start new</option>
+          <option value="resume">Resume (fail if no checkpoint)</option>
+          <option value="fresh">Start fresh (ignore existing checkpoint)</option>
+        </select>
+      </label>
+      <div class="grid2">
+        <label>Steps <input id="t-steps" type="number" min="1" value="200"></label>
+        <label>Learning rate <input id="t-lr" type="number" step="any" placeholder="default"></label>
+        <label>Batch size <input id="t-batch" type="number" min="1" value="4"></label>
+        <label>Seq length <input id="t-seq" type="number" min="8" max="256" value="128"></label>
+        <label>Save every <input id="t-save" type="number" min="0" value="10"></label>
+        <label>Device
+          <select id="t-device"><option value="auto">auto</option><option value="cpu">CPU</option><option value="cuda">CUDA</option></select>
+        </label>
+      </div>
+      <div id="t-8t-warn" class="warn hidden">
+        <strong>Warning: 8t training changes the 8T model on disk.</strong>
+        Training the full 8.053T model flips 1-bit weights directly in the shard files in your 8T data dir. Those changes are permanent unless you have a copy of the shards.
+        <label class="check"><input type="checkbox" id="t-8t-confirm"> I understand 8t training flips bits in the 8T shards on disk.</label>
+      </div>
+      <div class="btns">
+        <button id="t-start" class="primary">Start</button>
+        <button id="t-resume">Resume</button>
+        <button id="t-stop" disabled>Stop</button>
+      </div>
+      <div id="t-msg" class="meta"></div>
+    </aside>
+    <div class="panel grow">
+      <div class="row between"><h2>Loss</h2><span id="t-state" class="badge">idle</span></div>
+      <canvas id="t-chart" width="900" height="300"></canvas>
+      <div class="legend"><span class="k train"></span>step train loss <span class="k eval"></span>eval train <span class="k val"></span>validation</div>
+      <h2>Log</h2><div id="t-cmd" class="meta mono cmd"></div>
+      <pre id="t-log" class="log"></pre>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="row between"><h2>Checkpoints</h2><button id="k-refresh" class="small">Refresh</button></div>
+    <table id="k-table">
+      <thead><tr><th>Name</th><th>Preset</th><th>Step</th><th>Last train loss</th><th>Saved</th><th>Size</th><th>Location</th><th></th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+</section>
+
+<!-- INFO -->
+<section id="tab-info" class="tab">
+  <div class="panel">
+    <div class="row between"><h2>Rex parameter counts (from <code>model.py --info</code>)</h2><button id="i-refresh" class="small">Refresh</button></div>
+    <table id="i-table">
+      <thead><tr><th>Preset</th><th>Total parameters</th><th>1-bit MoE</th><th>FP32 dense</th><th>Active per token</th><th>Architecture</th><th>Shard storage</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+  <div class="panel">
+    <h2>8T shard health</h2>
+    <div id="i-health"></div>
+    <div id="i-preset-shards" class="meta"></div>
+  </div>
+  <div class="panel">
+    <h2>Raw --info output</h2>
+    <pre id="i-raw" class="log"></pre>
+  </div>
+</section>
+
+<!-- SETUP -->
+<section id="tab-setup" class="tab">
+  <div class="panel">
+    <h2>Setup</h2>
+    <label>Rex checkout (folder containing <code>model.py</code>)
+      <div class="row"><input id="s-rex" placeholder="e.g. C:\max-param-model-8T or ~/rex"><button class="small" data-browse="s-rex">Browse</button></div>
+    </label>
+    <label>Rex 8T data dir (folder containing <code>shards\</code>)
+      <div class="row"><input id="s-data" placeholder="C:\max-param-model-8T"><button class="small" data-browse="s-data">Browse</button></div>
+    </label>
+    <label>Python executable (optional, default: the Python running Rex App) <input id="s-python" placeholder=""></label>
+    <div class="btns"><button id="s-save" class="primary">Save</button><button id="s-detect">Re-detect</button></div>
+    <div id="s-msg" class="meta"></div>
+  </div>
+  <div class="panel">
+    <h2>Detected</h2>
+    <table id="s-table"><tbody></tbody></table>
+    <p class="note">Rex App runs only on this computer (127.0.0.1). Your files and prompts are never uploaded, and there is no telemetry. On Windows, Rex App auto-detects <code>C:\max-param-model-8T</code> when it exists.</p>
+  </div>
+</section>
+</main>
+
+<div id="browser" class="modal hidden">
+  <div class="modal-box">
+    <div class="row between"><h2>Choose a folder</h2><button id="b-close" class="small">Close</button></div>
+    <div class="row"><button id="b-up" class="small">Up</button><input id="b-path" class="grow"><button id="b-go" class="small">Go</button><span id="b-roots"></span></div>
+    <div id="b-list" class="browse-list"></div>
+    <div class="btns"><button id="b-pick" class="primary">Use this folder</button></div>
+  </div>
+</div>
+<script src="/app.js"></script>
+</body>
+</html>

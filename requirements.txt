@@ -1,0 +1,2 @@
+numpy>=1.24
+# torch is optional and only needed for the CUDA (NVIDIA GPU) path, same as Rex itself.
