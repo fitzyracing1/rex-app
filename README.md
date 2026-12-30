@@ -43,14 +43,18 @@ You also need a Rex checkout ([fitzyracing1/rex](https://github.com/fitzyracing1
 
 ## Run on Windows (desktop with the full 8T model)
 
-If your Rex files and the 8T shards are in `C:\max-param-model-8T`:
+The 8T shards stay in `C:\max-param-model-8T`. Point `--rex` at a current Rex checkout (one with `--preset` and `--train-dir`, commit e646ba2 or later) and `--data-dir` at the shards:
 
 ```powershell
-cd rex-app
-python rex_app.py --rex C:\max-param-model-8T --data-dir C:\max-param-model-8T
+git clone https://github.com/fitzyracing1/rex.git C:\rex-src
+git clone https://github.com/fitzyracing1/rex-app.git C:\rex-app
+cd C:\rex-app
+python rex_app.py --rex C:\rex-src --data-dir C:\max-param-model-8T
 ```
 
-If `C:\max-param-model-8T\model.py` exists, Rex App finds it on its own, and `python rex_app.py` is enough. If your Rex checkout is somewhere else, point `--rex` at that folder and keep `--data-dir C:\max-param-model-8T`.
+An older `model.py` copied next to the shards (one without `--preset`) can't run the presets or training, so Rex App skips it when it looks for a Rex checkout and the Setup page asks for a current one instead. The 8T shards themselves work with any Rex version.
+
+Tested on a Windows 11 desktop with an RTX 5070 and the full 8T model: all 160 shards were found at the right size, `--info` matched for all three presets, and the 8T model generated on CUDA at about 2.1 s per token.
 
 The app opens `http://127.0.0.1:7860/` in your browser. Use `--no-browser` to skip that and `--port` to change the port.
 

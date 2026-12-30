@@ -82,6 +82,15 @@ class Config:
         return self.home / "presets"
 
 
+def rex_has_presets(p: Path) -> bool:
+    """True if p/model.py is a Rex new enough for Rex App (has --preset and --train-dir)."""
+    try:
+        src = (p / "model.py").read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return False
+    return "--train-dir" in src and "--preset" in src
+
+
 def detect_rex_dir(cfg: Config):
     """Return (path or None, how)."""
     cands = []
@@ -97,7 +106,7 @@ def detect_rex_dir(cfg: Config):
               (Path.cwd() / "rex", "./rex in current folder"), (Path.cwd(), "current folder")]
     for p, how in cands:
         try:
-            if (p / "model.py").is_file():
+            if (p / "model.py").is_file() and rex_has_presets(p):
                 return p.resolve(), how
         except OSError:
             pass
@@ -340,7 +349,7 @@ class App:
             "config": self.cfg.data,
             "home": str(self.home),
             "rex_dir": str(rex) if rex else None, "rex_dir_source": how,
-            "rex_ok": bool(rex and (rex / "model.py").is_file()),
+            "rex_ok": bool(rex and rex_has_presets(rex)),
             "data_dir": str(dd), "data_dir_source": dhow,
             "legacy_windows_dir": LEGACY_WIN_DIR, "legacy_windows_dir_exists": legacy.exists(),
             "platform": platform.platform(), "os": platform.system(), "python": self.python(),
